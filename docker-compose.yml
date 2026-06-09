@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  frontend:
+    build: ./frontend
+    container_name: baseball-frontend
+    ports:
+      - "4000:4000"
+    depends_on:
+      - api
+    networks:
+      - baseball_network
+
+  api:
+    build: ./api
+    container_name: baseball-api
+    ports:
+      - "4001:4001"
+    environment:
+      - DB_URL=postgresql://baseball:baseball@baseball-db:5432/baseballdb
+      - QDRANT_URL=http://baseball-qdrant:6333
+      - OLLAMA_URL=http://10.78.10.145:11434
+    depends_on:
+      - db
+      - qdrant
+    networks:
+      - baseball_network
+
+  db:
+    image: postgres:16
+    container_name: baseball-db
+    environment:
+      - POSTGRES_USER=baseball
+      - POSTGRES_PASSWORD=baseball
+      - POSTGRES_DB=baseballdb
+    ports:
+      - "5433:5432"
+    volumes:
+      - baseball_db_data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - baseball_network
+
+  qdrant:
+    image: qdrant/qdrant
+    container_name: baseball-qdrant
+    ports:
+      - "6334:6333"
+    volumes:
+      - baseball_qdrant_data:/qdrant/storage
+    networks:
+      - baseball_network
+
+networks:
+  baseball_network:
+    driver: bridge
+
+volumes:
+  baseball_db_data:
+  baseball_qdrant_data:
